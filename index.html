@@ -42,7 +42,7 @@
     <p>Bật tự động xoay màn hình và đặt thiết bị nằm ngang để chơi.</p>
     <button id="lock" hidden>Chơi toàn màn hình</button>
   </section>
-  <script src="Build/OfficeWeb.loader.js"></script>
+  <script src="Build/OfficeWeb.loader.js?v=b069365fbb8d"></script>
   <script>
     const root = document.documentElement;
     const mobile = !!(navigator.userAgentData?.mobile ||
@@ -70,9 +70,9 @@
     const lock = document.getElementById('lock');
     const config = {
       autoSyncPersistentDataPath: true,
-      dataUrl: "Build/OfficeWeb.data",
-      frameworkUrl: "Build/OfficeWeb.framework.js",
-      codeUrl: "Build/OfficeWeb.wasm",
+      dataUrl: "Build/OfficeWeb.data?v=488379667d9e",
+      frameworkUrl: "Build/OfficeWeb.framework.js?v=cc05de95b54a",
+      codeUrl: "Build/OfficeWeb.wasm?v=669f41230ef4",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Dartime",
       productName: "POSimulation",
