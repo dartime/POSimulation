@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>POSimulation</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #10222c; color: #f4fffc; font: 16px/1.5 system-ui, sans-serif; }
+    main { position: fixed; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+    canvas { width: 100%; height: 100%;
+      display: block; outline: none; touch-action: none; background: #10222c; }
+    .office-mobile main { inset: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .office-mobile body { overflow: hidden; overscroll-behavior: none; }
+    button { border: 0; padding: 12px 20px; border-radius: 24px; background: #80efd2;
+      font: inherit; font-weight: 650; color: #10222c; cursor: pointer; }
+    #rotate { display: none; }
+    #status { position: absolute; text-align: center; max-width: 90%; overflow-wrap: anywhere; }
+    #status.walking::before {
+      content: ""; display: block; height: min(120px, 30vh); aspect-ratio: 261 / 240; margin: 0 auto 10px;
+      background: url("duc-po-walk.webp") center / contain no-repeat;
+    }
+    .office-mobile.portrait #rotate { position: fixed; inset: 0; display: grid; place-content: center;
+      text-align: center; background: #10222c; padding: 24px; justify-items: center; }
+    h1 { font-size: 24px; margin: 28px 0 8px; }
+    p { max-width: 310px; margin: 0 0 24px; color: #b3cdd3; }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+    <div id="status" class="walking" role="status">Đang tải…</div>
+  </main>
+  <section id="rotate">
+    <svg width="88" height="72" viewBox="0 0 88 72" fill="none" stroke="#80efd2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="8" y="26" width="72" height="40" rx="7"/>
+      <path d="M70 43v6M27 15C37 2 55 2 65 15m-11 0h11V4"/>
+    </svg>
+    <h1>Xoay ngang điện thoại</h1>
+    <p>Bật tự động xoay màn hình và đặt thiết bị nằm ngang để chơi.</p>
+    <button id="lock" hidden>Chơi toàn màn hình</button>
+  </section>
+  <script src="Build/OfficeWeb.loader.js"></script>
+  <script>
+    const root = document.documentElement;
+    const mobile = !!(navigator.userAgentData?.mobile ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    root.classList.toggle('office-mobile', mobile);
+    const canvas = document.getElementById('unity-canvas');
+    // Unity reads legacy key codes too. An IME can report 229 on press
+    // and the physical key on release, so normalize both before Unity reads them.
+    function normalizeGameKey(event) {
+      if (event.target !== canvas && event.target !== document.body) return;
+      if (event.ctrlKey || event.altKey || event.metaKey || event.target.isContentEditable) return;
+      if (!event.isComposing && event.keyCode !== 229 && event.key !== 'Process') return;
+      if (!/^(Key[WASDEJKLBNM]|Digit[0123])$/.test(event.code)) return;
+      const key = event.code.slice(-1);
+      const value = key.charCodeAt(0);
+      Object.defineProperties(event, {
+        keyCode: { value }, which: { value },
+        key: { value: event.shiftKey ? key : key.toLowerCase() }
+      });
+    }
+    window.addEventListener('keydown', normalizeGameKey, true);
+    window.addEventListener('keyup', normalizeGameKey, true);
+    const loading = document.getElementById('status');
+    const lock = document.getElementById('lock');
+    const config = {
+      autoSyncPersistentDataPath: true,
+      dataUrl: "Build/OfficeWeb.data",
+      frameworkUrl: "Build/OfficeWeb.framework.js",
+      codeUrl: "Build/OfficeWeb.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Dartime",
+      productName: "POSimulation",
+      productVersion: "1.0.0"
+    };
+    if (mobile) config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Some browsers require a user gesture and fullscreen before allowing a lock.
+    lock.hidden = !(mobile && document.fullscreenEnabled && root.requestFullscreen && screen.orientation?.lock);
+    lock.onclick = async () => {
+      try {
+        if (!document.fullscreenElement) await root.requestFullscreen();
+        await screen.orientation.lock('landscape');
+      } catch {
+        lock.hidden = true;
+      }
+    };
+
+    let started = false;
+    async function updateLayout() {
+      const portrait = mobile && window.innerHeight > window.innerWidth;
+      root.classList.toggle('portrait', portrait);
+      if (portrait || started) return;
+      started = true;
+      try {
+        await createUnityInstance(canvas, config, progress => {
+          loading.textContent = 'Đang tải ' + Math.round(progress * 100) + '%';
+        });
+        loading.hidden = true;
+      } catch (error) {
+        loading.classList.remove('walking');
+        loading.textContent = 'Không thể tải trò chơi. Vui lòng tải lại trang.';
+        console.error(error);
+      }
+    }
+    window.addEventListener('resize', updateLayout);
+    updateLayout();
+  </script>
+</body>
+</html>
